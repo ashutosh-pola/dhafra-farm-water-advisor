@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dhafra Farm Water Advisor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Dhafra Farm Water Advisor</h1>
+        <p class="subtitle">Daily irrigation &amp; salinity decision support for Date Palms (Al Dhafra / Liwa)</p>
+      </div>
+      <nav>
+        <a href="{{ url_for('feedback') }}">Give Feedback</a>
+      </nav>
+    </header>
+
+    {% if provenance.is_sample %}
+    <div class="banner">
+      <strong>Sample data is being used:</strong> Live NASA POWER API data could not be fetched
+      ({{ provenance.fallback_reason }}). Showing bundled Liwa sample weather data.
+    </div>
+    {% endif %}
+
+    <section class="hero">
+      <h2>{{ advice.headline }}</h2>
+      <p>{{ advice.reason }}</p>
+      <p class="disclaimer">
+        Decision support only — not a replacement for farmer observation or agronomist judgement.
+        Agronomic constants in <code>config/crop_params.json</code> are unverified placeholders.
+      </p>
+    </section>
+
+    <section class="card">
+      <h3>Farm &amp; Priority Inputs</h3>
+      <form method="POST" action="{{ url_for('index') }}">
+        <div class="grid">
+          <div>
+            <label for="lat">Latitude (°)</label>
+            <input type="number" step="0.000001" id="lat" name="lat" value="{{ inputs.lat }}" required />
+          </div>
+          <div>
+            <label for="lon">Longitude (°)</label>
+            <input type="number" step="0.000001" id="lon" name="lon" value="{{ inputs.lon }}" required />
+          </div>
+          <div>
+            <label for="growth_stage">Date Palm Stage</label>
+            <select id="growth_stage" name="growth_stage">
+              {% for key, st in stages.items() %}
+              <option value="{{ key }}" {% if inputs.growth_stage == key %}selected{% endif %}>
+                {{ st.label }} (Kc={{ "%.2f"|format(st.value) }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="ecw">Irrigation Water Salinity ECw (dS/m)</label>
+            <input type="number" step="0.1" min="0" max="20" id="ecw" name="ecw" value="{{ inputs.ecw }}" required />
+          </div>
+          <div>
+            <label for="current_practice">Current Practice (mm/day)</label>
+            <input type="number" step="0.1" min="0" max="50" id="current_practice" name="current_practice" value="{{ inputs.current_practice }}" required />
+          </div>
+          <div>
+            <label for="efficiency">System Efficiency (0.30 – 1.00)</label>
+            <input type="number" step="0.01" min="0.30" max="1.00" id="efficiency" name="efficiency" value="{{ inputs.efficiency }}" required />
+          </div>
+        </div>
+
+        <div class="sliders">
+          <label>Priority Weights (must sum to 100)</label>
+          <div class="slider-row">
+            <span>Save Water</span>
+            <input type="range" id="w_save" name="w_save" min="0" max="100" value="{{ inputs.w_save }}" oninput="balanceSliders('w_save')" />
+            <span id="w_save_val">{{ inputs.w_save }}%</span>
+          </div>
+          <div class="slider-row">
+            <span>Protect Yield</span>
+            <input type="range" id="w_yield" name="w_yield" min="0" max="100" value="{{ inputs.w_yield }}" oninput="balanceSliders('w_yield')" />
+            <span id="w_yield_val">{{ inputs.w_yield }}%</span>
+          </div>
+          <div class="slider-row">
+            <span>Limit Salinity</span>
+            <input type="range" id="w_salinity" name="w_salinity" min="0" max="100" value="{{ inputs.w_salinity }}" oninput="balanceSliders('w_salinity')" />
+            <span id="w_salinity_val">{{ inputs.w_salinity }}%</span>
+          </div>
+        </div>
+
+        <button class="btn" type="submit">Update Recommendation</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>Last 30 Days: Reference ET₀ &amp; Rainfall ({{ provenance.date_range }})</h3>
+      <div class="chart-wrap">
+        <canvas id="etChart"></canvas>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Strategy Comparison (Water Use vs. Salt-Buildup Risk)</h3>
+      <p class="disclaimer" style="margin-bottom: 10px;">
+        FAO-29 Leaching Fraction: <strong>{{ advice.leaching_fraction_pct }}%</strong>
+        (using ECw = {{ inputs.ecw }} dS/m and Date Palm ECe threshold = {{ advice.ece_threshold }} dS/m).
+        1 mm = 10 m³/ha.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Strategy</th>
+            <th>Water Use</th>
+            <th>Salt-Buildup Risk</th>
+            <th>Priority Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in advice.strategies %}
+          <tr>
+            <td>
+              <strong>{{ s.name }}</strong>
+              <div class="rule-note">{{ s.description }}</div>
+            </td>
+            <td>
+              <strong>{{ "%.1f"|format(s.mm_day) }} mm/day</strong><br />
+              <span>{{ "%.0f"|format(s.m3_ha_week) }} m³/ha/week</span>
+            </td>
+            <td>
+              <span class="badge {{ s.salt_risk }}">{{ s.salt_risk }}</span>
+              <div class="rule-note">{{ s.salt_rule }}</div>
+            </td>
+            <td><strong>{{ s.score }}</strong> / 100</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="gaps-grid">
+        {% for s in advice.strategies %}
+        <div class="gap-box">
+          <h4>Evidence, Gaps &amp; Risks — {{ s.name }}</h4>
+          <ul>
+            {% for g in s.gaps %}
+            <li>{{ g }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="disclaimer" style="margin-top: 12px;">
+        Note: This tool provides decision support only and cannot replace on-farm soil checks,
+        soil/water lab tests, or agronomist judgement.
+      </p>
+    </section>
+
+    <section class="card">
+      <h3>Copyable Plain-Language Summary</h3>
+      <div class="msg-grid">
+        <div class="msg-box">
+          <label for="msg_en">English</label>
+          <textarea id="msg_en" readonly>{{ advice.message_en }}</textarea>
+          <button class="btn-secondary" type="button" onclick="copyText('msg_en')">Copy English</button>
+        </div>
+        <div class="msg-box">
+          <label for="msg_ar">Arabic (Needs native-speaker review)</label>
+          <textarea id="msg_ar" class="arabic" readonly>{{ advice.message_ar }}</textarea>
+          <button class="btn-secondary" type="button" onclick="copyText('msg_ar')">Copy Arabic</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Data Sources &amp; Provenance</h3>
+      <ul class="meta-list">
+        <li><strong>Source:</strong> {{ provenance.data_source }} (<code>{{ provenance.api_endpoint }}</code>)</li>
+        <li><strong>Spatial Resolution:</strong> {{ provenance.spatial_resolution }}</li>
+        <li><strong>Coordinates:</strong> {{ provenance.coordinates.latitude }}, {{ provenance.coordinates.longitude }}</li>
+        <li><strong>Date Range:</strong> {{ provenance.date_range }}</li>
+        <li><strong>Fetch Timestamp:</strong> {{ provenance.fetch_timestamp }}</li>
+        <li><strong>ET₀ Method (Latest Day):</strong> {{ advice.et0_method }}</li>
+        <li><strong>Parameters Used:</strong>
+          {% for p in provenance.parameters %}
+            <code>{{ p }}</code> ({{ provenance.parameter_descriptions[p] }}){% if not loop.last %}; {% endif %}
+          {% endfor %}
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    function balanceSliders(changedId) {
+      const ids = ["w_save", "w_yield", "w_salinity"];
+      const changed = document.getElementById(changedId);
+      let val = parseInt(changed.value, 10);
+      const others = ids.filter(id => id !== changedId);
+      const o1 = document.getElementById(others[0]);
+      const o2 = document.getElementById(others[1]);
+      const remaining = 100 - val;
+      const sumOthers = parseInt(o1.value, 10) + parseInt(o2.value, 10);
+
+      if (sumOthers === 0) {
+        o1.value = Math.floor(remaining / 2);
+        o2.value = remaining - parseInt(o1.value, 10);
+      } else {
+        o1.value = Math.round(remaining * (parseInt(o1.value, 10) / sumOthers));
+        o2.value = remaining - parseInt(o1.value, 10);
+      }
+
+      ids.forEach(id => {
+        document.getElementById(id + "_val").textContent = document.getElementById(id).value + "%";
+      });
+    }
+
+    function copyText(id) {
+      const el = document.getElementById(id);
+      el.select();
+      navigator.clipboard.writeText(el.value);
+    }
+
+    const chartData = {{ advice.chart_data | tojson }};
+    if (window.Chart) {
+      new Chart(document.getElementById("etChart"), {
+        type: "bar",
+        data: {
+          labels: chartData.dates,
+          datasets: [
+            {
+              type: "line",
+              label: "ET₀ (mm/day)",
+              data: chartData.et0,
+              borderColor: "#1b6b4a",
+              backgroundColor: "rgba(27, 107, 74, 0.12)",
+              tension: 0.25,
+              yAxisID: "y"
+            },
+            {
+              type: "bar",
+              label: "Rainfall (mm/day)",
+              data: chartData.rain,
+              backgroundColor: "rgba(59, 130, 246, 0.55)",
+              yAxisID: "y"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "mm / day" } }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>

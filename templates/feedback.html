@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feedback — Dhafra Farm Water Advisor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Tester Feedback</h1>
+        <p class="subtitle">Dhafra Farm Water Advisor — MVP Validation</p>
+      </div>
+      <nav>
+        <a href="{{ url_for('index') }}">Back to Advisor</a>
+      </nav>
+    </header>
+
+    {% if submitted %}
+    <div class="banner success">
+      Thank you — your feedback was recorded to <code>feedback.jsonl</code>.
+    </div>
+    {% endif %}
+
+    <section class="card">
+      <form method="POST" action="{{ url_for('feedback') }}">
+        <div class="grid">
+          <div>
+            <label for="tester_role">Tester Role</label>
+            <input type="text" id="tester_role" name="tester_role" placeholder="e.g. Farmer, Farm Manager, Agronomist, Judge" required />
+          </div>
+          <div>
+            <label for="made_sense">Did the recommendation make sense? (1–5)</label>
+            <select id="made_sense" name="made_sense" required>
+              <option value="5">5 — Very clear</option>
+              <option value="4">4 — Mostly clear</option>
+              <option value="3">3 — Neutral</option>
+              <option value="2">2 — Confusing</option>
+              <option value="1">1 — Did not make sense</option>
+            </select>
+          </div>
+          <div>
+            <label for="would_use">Would you use this tool?</label>
+            <select id="would_use" name="would_use" required>
+              <option value="Yes">Yes</option>
+              <option value="Maybe">Maybe</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top: 12px;">
+          <label for="missing_or_wrong">What is missing or wrong?</label>
+          <textarea id="missing_or_wrong" name="missing_or_wrong" rows="3" placeholder="e.g. missing soil salinity sensor input, wrong Kc for young palms..."></textarea>
+        </div>
+
+        <div style="margin-top: 12px;">
+          <label for="free_text">Additional Comments</label>
+          <textarea id="free_text" name="free_text" rows="3"></textarea>
+        </div>
+
+        <button class="btn" type="submit">Submit Feedback</button>
+      </form>
+    </section>
+  </div>
+</body>
+</html>

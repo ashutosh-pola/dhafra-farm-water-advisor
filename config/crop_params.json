@@ -1,0 +1,84 @@
+{
+  "crop": "Date Palm (Phoenix dactylifera)",
+  "kc_by_stage": {
+    "initial_winter_dormant": {
+      "label": "Winter / Dormant (Dec-Feb)",
+      "value": 0.80,
+      "unit": "dimensionless",
+      "source": "FAO-56 Table 12 / FAO-66 date palm literature (placeholder)",
+      "verified": false,
+      "todo": "Verify exact winter Kc for mature date palms in Liwa/Al Dhafra against FAO-56 and FAO-66."
+    },
+    "development_pollination": {
+      "label": "Pollination & Fruit Set (Mar-Apr)",
+      "value": 0.90,
+      "unit": "dimensionless",
+      "source": "FAO-56 / FAO-66 date palm literature (placeholder)",
+      "verified": false,
+      "todo": "Verify spring development Kc for date palms against FAO-56 and FAO-66."
+    },
+    "mid_season_summer": {
+      "label": "Peak Summer / Fruit Growth (May-Aug)",
+      "value": 0.95,
+      "unit": "dimensionless",
+      "source": "FAO-56 Table 12 / FAO-66 date palm (placeholder)",
+      "verified": false,
+      "todo": "Verify peak mid-season Kc (often 0.90-1.00 depending on canopy cover) against FAO-56 and FAO-66."
+    },
+    "late_harvest": {
+      "label": "Harvest / Late Season (Sep-Nov)",
+      "value": 0.85,
+      "unit": "dimensionless",
+      "source": "FAO-56 / FAO-66 date palm literature (placeholder)",
+      "verified": false,
+      "todo": "Verify late-season Kc for date palms against FAO-56 and FAO-66."
+    }
+  },
+  "salt_tolerance_ece_threshold": {
+    "value": 4.0,
+    "unit": "dS/m",
+    "source": "FAO-29 (Ayers & Westcot, 1985), Table 4 - Date palm ECe threshold for 100% yield potential (placeholder)",
+    "verified": false,
+    "todo": "Verify ECe = 4.0 dS/m threshold (and slope) in FAO-29 Table 4 and FAO-66."
+  },
+  "default_irrigation_efficiency": {
+    "value": 0.85,
+    "unit": "fraction (0-1)",
+    "source": "Typical well-maintained drip/bubbler system assumption (placeholder)",
+    "verified": false,
+    "todo": "Verify local Al Dhafra bubbler/drip system application efficiency against local extension guidelines."
+  },
+  "effective_rainfall": {
+    "factor": {
+      "value": 0.80,
+      "unit": "fraction (0-1)",
+      "source": "Simple arid-zone effective rainfall assumption (80% of daily rain above threshold)",
+      "verified": false,
+      "todo": "Verify whether a local UAE/FAO-25 effective rainfall curve should replace the 0.80 factor."
+    },
+    "min_rain_threshold_mm": {
+      "value": 2.0,
+      "unit": "mm/day",
+      "source": "Simple interception/evaporation loss threshold assumption",
+      "verified": false,
+      "todo": "Verify minimum effective rainfall threshold for sandy Liwa soils."
+    }
+  },
+  "leaching_requirement": {
+    "formula": "LR = ECw / (5 * ECe - ECw)",
+    "ecw_multiplier_for_surface_drip": {
+      "value": 5.0,
+      "unit": "dimensionless",
+      "source": "FAO-29 (Ayers & Westcot, 1985), Eq. 5 for surface/low-frequency irrigation",
+      "verified": false,
+      "todo": "Verify FAO-29 Eq. 5 (5*ECe - ECw) vs high-frequency drip formula (2*max_ECe) against FAO-29."
+    },
+    "max_lr_cap": {
+      "value": 0.50,
+      "unit": "fraction (0-1)",
+      "source": "Numerical stability cap to prevent division-by-zero or unrealistic >50% leaching fraction",
+      "verified": false,
+      "todo": "Verify practical upper limit for leaching fraction in Al Dhafra date palm farms."
+    }
+  }
+}
